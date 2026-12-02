@@ -733,7 +733,20 @@ namespace Anaglyphohol.Services
                 {
                     if (!allowCreate) return false;
                     OverlayCanvasElement = document.CreateElement<HTMLCanvasElement>("canvas");
-                    using (var parentStyle = parent.Style) parentStyle["position"] = "relative";
+                    // The overlay is position: absolute, so the parent must be a containing block. Only a STATIC parent is
+                    // changed: one the page already positions (absolute / fixed / sticky / relative) is a containing block
+                    // as it is, and forcing "relative" on it takes it out of the page's layout. MEASURED 2026-12-02: YouTube's
+                    // thumbnail box (yt-thumbnail-view-model > div.ytThumbnailViewModelImage) is position: absolute filling the
+                    // thumbnail; forced relative it collapsed to 0 px, taking the 100%-height img and this overlay with it -
+                    // every thumbnail on youtube.com vanished (store 4.0.0).
+                    using (var parentComputed = window.GetComputedStyle(parent))
+                    {
+                        if (parentComputed["position"] == "static")
+                        {
+                            using var parentStyle = parent.Style;
+                            parentStyle["position"] = "relative";
+                        }
+                    }
                     OverlayCanvasElement.SetAttribute("style", "position: absolute; pointer-events: none;");
                     OverlayCanvasElement.SetAttribute("class", "custom-media-overlay-canvas");
                     Element.JSRef!.Set(OverlayCanvasKey, OverlayCanvasElement);

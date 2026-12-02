@@ -4,7 +4,7 @@
 		<TargetFramework>net10.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<Version>4.0.0</Version>
+		<Version>4.0.1</Version>
 		<CompressionEnabled>false</CompressionEnabled>
 		<!--
 		SpawnDev.SpawnJS.BrowserExtension builds one extension per wwwroot/manifest.{platform}.json partial

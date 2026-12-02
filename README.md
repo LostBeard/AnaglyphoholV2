@@ -71,7 +71,7 @@ The models are too big for git. The build fetches any that are missing (`_tools/
 - Release build: run `Anaglyphohol\_buildRelease.bat`. Output goes to `Anaglyphohol\bin\PublishRelease\`: an unpacked `chrome` and `firefox` folder, plus `chrome.zip` and `firefox.zip`.
 - Debug build: run `Anaglyphohol\_buildDebug.bat`. Output goes to `Anaglyphohol\bin\PublishDebug\`.
 
-Builds are AOT compiled by default, which takes over an hour. For a faster development build, add `-p:AnaglyphoholAot=false` to the `dotnet publish` command in the bat file.
+Builds are AOT compiled by default (MEASURED 2026-12-02: about 4 minutes for 4.0.1, since the SpawnDev.ILGPU / SpawnDev.ILGPU.ML fix for the long AOT builds; it used to take over an hour). For a faster development build, add `-p:AnaglyphoholAot=false` to the `dotnet publish` command in the bat file.
 
 ### Manifest
 The extension manifest is `Anaglyphohol\wwwroot\manifest.json`. It is merged with `manifest.chrome.json` for the Chrome build and `manifest.firefox.json` for the Firefox build, so common and browser-specific settings stay separate.

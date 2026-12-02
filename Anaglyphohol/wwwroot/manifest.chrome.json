@@ -3,7 +3,9 @@
     "service_worker": "app/background.worker.js"
   },
   "permissions": [
-    "storage",
+    "storage"
+  ],
+  "optional_permissions": [
     "offscreen"
   ]
 }

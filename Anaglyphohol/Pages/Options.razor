@@ -1,5 +1,6 @@
 @page "/options"
 @using Anaglyphohol.Services.Converter
+@using SpawnDev.SpawnJS.BrowserExtension
 @using SpawnDev.SpawnJS.BrowserExtension.Services
 @inject BrowserExtensionService BrowserExtensionService
 
@@ -11,7 +12,7 @@
     {
         <div class="ao-card">
         <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" id="sharedConverter" checked="@_sharedConverter" disabled="@(!_offscreenSupported)"
+            <input @key="_switchKey" class="form-check-input" type="checkbox" id="sharedConverter" checked="@_sharedConverter" disabled="@(!_offscreenSupported)"
                    @onchange="OnSharedConverterChanged" />
             <label class="form-check-label" for="sharedConverter">
                 <strong>Shared 3D converter</strong> (experimental)
@@ -25,17 +26,29 @@
             {
                 <br /><em>Not available in this browser (it needs Chrome's offscreen documents).</em>
             }
+            @if (_permissionRefused)
+            {
+                <br /><em>Not turned on: the browser did not grant the permission it needs (offscreen documents).</em>
+            }
         </p>
         </div>
     }
 </div>
 
 @code {
-    bool _loaded, _sharedConverter, _offscreenSupported;
+    bool _loaded, _sharedConverter, _offscreenSupported, _permissionRefused;
+    int _switchKey;
+    // "offscreen" is an OPTIONAL permission (manifest.chrome.json optional_permissions, 4.0.3): only this opt-in feature
+    // uses it, so it is requested when the user turns the feature on, not at install. The Chrome Web Store's automated
+    // review twice rejected the extension for "requesting but not using" offscreen (4.0.0 on 2026-10-09, 4.0.2 on
+    // 2026-12-02): the default configuration never opens an offscreen document.
+    static readonly ExtensionPermissions OffscreenPermission = new() { Permissions = new[] { "offscreen" } };
 
     protected override async Task OnInitializedAsync()
     {
-        _offscreenSupported = BrowserExtensionService.Browser?.Offscreen != null;
+        // chrome.offscreen only exists once the permission is granted, so "supported" = the manifest offers it (Chrome)
+        using (var manifest = BrowserExtensionService.Browser?.Runtime?.GetManifest())
+            _offscreenSupported = manifest?.JSRef?.Get<string[]?>("optional_permissions")?.Contains("offscreen") == true;
         var local = BrowserExtensionService.Browser?.Storage?.Local;
         if (local != null) _sharedConverter = await local.Get<bool>(SharedConverter.SettingKey, false);
         _loaded = true;
@@ -43,8 +56,31 @@
 
     async Task OnSharedConverterChanged(ChangeEventArgs e)
     {
-        _sharedConverter = e.Value is bool b && b;
+        var on = e.Value is bool b && b;
+        using var permissions = BrowserExtensionService.Browser?.Permissions;
+        _permissionRefused = false;
+        if (on)
+        {
+            // permissions.request needs the user gesture: this runs in the click's change handler, before any other await
+            var granted = false;
+            try { granted = permissions != null && await permissions.Request(OffscreenPermission); }
+            catch (Exception ex) { Console.WriteLine($"Anaglyphohol: offscreen permission request failed ({ex.Message})."); }
+            if (!granted)
+            {
+                _permissionRefused = true;
+                _sharedConverter = false;
+                _switchKey++;   // re-create the switch unchecked
+                return;
+            }
+        }
+        _sharedConverter = on;
         var local = BrowserExtensionService.Browser?.Storage?.Local;
         if (local != null) await local.Set(SharedConverter.SettingKey, _sharedConverter);
+        // off: give the permission back (pages opened after this render themselves; see ConverterRelayService)
+        if (!on && permissions != null)
+        {
+            try { await permissions.Remove(OffscreenPermission); }
+            catch (Exception ex) { Console.WriteLine($"Anaglyphohol: could not remove the offscreen permission ({ex.Message})."); }
+        }
     }
 }

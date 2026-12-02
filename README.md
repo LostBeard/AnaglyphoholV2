@@ -73,6 +73,18 @@ The models are too big for git. The build fetches any that are missing (`_tools/
 
 Builds are AOT compiled by default (MEASURED 2026-12-02: about 4 minutes for 4.0.1, since the SpawnDev.ILGPU / SpawnDev.ILGPU.ML fix for the long AOT builds; it used to take over an hour). For a faster development build, add `-p:AnaglyphoholAot=false` to the `dotnet publish` command in the bat file.
 
+### Before publishing: the site check
+Every store upload is checked first on every recommended site (the sites in `Services/RecommendedSite.cs`, the list the toolbar shows), with the exact build being published:
+
+```
+powershell -ExecutionPolicy Bypass -File _tools\launch-chrome.ps1 -Build Release -Url about:blank
+node _tools/check-sites.mjs
+powershell -ExecutionPolicy Bypass -File _tools\stop-chrome.ps1
+```
+
+`check-sites.mjs` loads each site with Anaglyphohol off and then on, and fails a site if the extension changes the page's layout (media hidden or collapsed), if 3D did not run, if an overlay is not on its picture or video, if a request for an Anaglyphohol file goes to the site's own server, or if the content script threw. Exit code 0 means every site passed; anything else means the build must not be published. Screenshots and a JSON report go to `_tools\_shots\`.
+Exactly one Anaglyphohol may be enabled in the debug profile (the build under test).
+
 ### Manifest
 The extension manifest is `Anaglyphohol\wwwroot\manifest.json`. It is merged with `manifest.chrome.json` for the Chrome build and `manifest.firefox.json` for the Firefox build, so common and browser-specific settings stay separate.
 

@@ -1,7 +1,7 @@
 {
   "name": "Anaglyphohol",
   "description": "View internet videos and images in anaglyph 3D. Supports many popular sites with DRM-free media.",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "manifest_version": 3,
   "icons": {
     "16": "app/red-blue-16.png",

@@ -799,11 +799,20 @@ namespace Anaglyphohol.Services
             OverlayStyle["aspect-ratio"] = FormattableString.Invariant($"{boxWidth} / {boxHeight}");
             SetStyle("object-fit", canvasFit);
             SetStyle("display", display);
-            SetStyle("top", Px(boxTop - parentRect.Top));
-            SetStyle("left", Px(boxLeft - parentRect.Left));
+            // The rects are SCREEN px (after CSS transforms); the overlay's top / left / width / height are LAYOUT px inside the
+            // parent, which carries the same transforms. Divide by the parent's scale (screen size / layout size) or a scaled
+            // container scales the overlay twice. MEASURED 2026-12-02, twitch.tv home: the carousel's side cards sit in
+            // containers with transform: scale(0.7) / scale(0.85), and their overlays covered 70% / 85% of the picture
+            // (_tools/check-sites.mjs: 4 overlays not on their media). The offset is from the parent's PADDING box (an absolute
+            // child's origin), so the parent's border (clientLeft / clientTop) comes off too.
+            double parentLayoutWidth = parent.OffsetWidth, parentLayoutHeight = parent.OffsetHeight;
+            double scaleX = parentLayoutWidth > 0 && parentRect.Width > 0 ? parentRect.Width / parentLayoutWidth : 1;
+            double scaleY = parentLayoutHeight > 0 && parentRect.Height > 0 ? parentRect.Height / parentLayoutHeight : 1;
+            SetStyle("top", Px((boxTop - parentRect.Top) / scaleY - parent.ClientTop));
+            SetStyle("left", Px((boxLeft - parentRect.Left) / scaleX - parent.ClientLeft));
             SetStyle("z-index", zIndex);
-            SetStyle("width", Px(boxWidth));
-            SetStyle("height", Px(boxHeight));
+            SetStyle("width", Px(boxWidth / scaleX));
+            SetStyle("height", Px(boxHeight / scaleY));
             if (OverlayCanvasElement.Width != backingWidth) OverlayCanvasElement.Width = backingWidth;
             if (OverlayCanvasElement.Height != backingHeight) OverlayCanvasElement.Height = backingHeight;
             return true;

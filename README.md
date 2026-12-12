@@ -83,6 +83,7 @@ powershell -ExecutionPolicy Bypass -File _tools\stop-chrome.ps1
 ```
 
 `check-sites.mjs` loads each site with Anaglyphohol off and then on, and fails a site if the extension changes the page's layout (media hidden or collapsed), if 3D did not run, if an overlay is not on its picture or video, if a request for an Anaglyphohol file goes to the site's own server, or if the content script threw. Exit code 0 means every site passed; anything else means the build must not be published. Screenshots and a JSON report go to `_tools\_shots\`.
+The sites come from `Services/RecommendedSite.cs`. A site whose recommended page shows no media to a fresh, signed-out profile is checked on a page of the same site that always has media (YouTube: a search page, since its home page shows only "Try searching to get started" without a watch history; see `testUrl` in the script).
 Exactly one Anaglyphohol may be enabled in the debug profile (the build under test).
 
 ### Manifest

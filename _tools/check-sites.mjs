@@ -42,6 +42,11 @@ fs.mkdirSync(shots, { recursive: true });
 // ---- the recommended sites, from the product source
 const siteSrc = fs.readFileSync(path.join(tools, '..', 'Anaglyphohol', 'Services', 'RecommendedSite.cs'), 'utf8');
 let sites = [...siteSrc.matchAll(/new RecommendedSite\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\)/g)].map(m => ({ title: m[1], key: path.basename(m[2], '.png'), url: m[3] }));
+// A recommended URL that shows no media to a fresh, signed-out profile cannot test anything: YouTube's home page now shows
+// only "Try searching to get started" without a watch history (MEASURED 2026-12-12: 0 media with the extension OFF too).
+// Such a site is checked on a page of the same site that always has its media (the extension's own link is unchanged).
+const testUrl = { youtube: 'https://www.youtube.com/results?search_query=3d+anaglyph' };
+for (const s of sites) if (testUrl[s.key]) s.url = testUrl[s.key];
 if (only.length) sites = sites.filter(s => only.includes(s.key));
 if (!sites.length) { console.error('no sites parsed from RecommendedSite.cs'); process.exit(2); }
 const assetNames = fs.readdirSync(path.join(tools, '..', 'Anaglyphohol', 'wwwroot')).filter(f => /\.(png|jpg|svg)$/i.test(f))
